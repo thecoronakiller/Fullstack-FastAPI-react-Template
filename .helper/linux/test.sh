@@ -3,10 +3,9 @@ set -euo pipefail
 
 # Run quality gates & test suites.
 # Usage:
-#   ./.helper/linux/test.sh        # run backend, frontend, and MCP checks
+#   ./.helper/linux/test.sh        # run backend and frontend checks
 #   ./.helper/linux/test.sh api    # backend only (ruff + pytest + coverage gate)
 #   ./.helper/linux/test.sh web    # frontend only (eslint + vitest + tsc/build)
-#   ./.helper/linux/test.sh mcp    # MCP server only (ruff + pytest)
 
 TARGET="${1:-all}"
 
@@ -38,31 +37,15 @@ run_web_tests() {
   fi
 }
 
-run_mcp_tests() {
-  echo "==> Running MCP server lint & tests..."
-  if command -v docker >/dev/null 2>&1; then
-    docker compose run --rm --no-deps --build \
-      -v "$PWD/apps/mcp-server:/app:ro" \
-      mcp sh -c "ruff check --no-cache src tests && pytest -o cache_dir=/tmp/pytest_cache"
-  elif command -v pytest >/dev/null 2>&1; then
-    (cd apps/mcp-server && ruff check src tests && pytest)
-  else
-    echo "Error: Neither docker nor local pytest was found." >&2
-    exit 1
-  fi
-}
-
 case "$TARGET" in
   api) run_api_tests ;;
   web) run_web_tests ;;
-  mcp) run_mcp_tests ;;
   all)
     run_api_tests
     run_web_tests
-    run_mcp_tests
     ;;
   *)
-    echo "Usage: $0 [all|api|web|mcp]" >&2
+    echo "Usage: $0 [all|api|web]" >&2
     exit 1
     ;;
 esac

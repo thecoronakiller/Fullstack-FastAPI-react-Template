@@ -8,7 +8,7 @@
 
 services:
   db:
-    image: postgres:16-alpine
+    image: mirror.gcr.io/library/postgres:19-alpine
     restart: unless-stopped
     security_opt:
       - no-new-privileges:true
@@ -29,7 +29,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
       POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB must be set in .env}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql
     networks:
       - internal
     healthcheck:
@@ -57,6 +57,7 @@ services:
       ACCESS_TOKEN_EXPIRE_MINUTES: ${ACCESS_TOKEN_EXPIRE_MINUTES:-60}
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-10}
       CORS_ORIGINS: ${CORS_ORIGINS:?CORS_ORIGINS must be set in .env}
+      FASTMCP_HTTP_ALLOWED_HOSTS: ${FASTMCP_HTTP_ALLOWED_HOSTS:-["localhost","127.0.0.1","api"]}
     ports:
       - "127.0.0.1:8000:8000"
     networks:
@@ -102,36 +103,6 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
-
-  mcp:
-    build:
-      context: ./apps/mcp-server
-      dockerfile: Dockerfile
-    restart: unless-stopped
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
-    read_only: true
-    tmpfs:
-      - /tmp
-    environment:
-      MCP_API_URL: http://api:8000
-      MCP_ALLOWED_HOSTS: ${MCP_ALLOWED_HOSTS:-}
-      MCP_ALLOWED_ORIGINS: ${MCP_ALLOWED_ORIGINS:-}
-    ports:
-      - "127.0.0.1:8001:8001"
-    networks:
-      - internal
-    depends_on:
-      api:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=3)"]
-      interval: 15s
-      timeout: 5s
-      retries: 3
-      start_period: 15s
 
 networks:
   internal:

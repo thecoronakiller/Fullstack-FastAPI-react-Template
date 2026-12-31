@@ -1,5 +1,5 @@
 param(
-    [ValidateSet("all", "api", "web", "mcp")]
+    [ValidateSet("all", "api", "web")]
     [string]$Target = "all"
 )
 
@@ -54,38 +54,12 @@ function Invoke-WebTests {
     }
 }
 
-function Invoke-McpTests {
-    Write-Host "==> Running MCP server lint & tests..."
-    if (Get-Command docker -ErrorAction SilentlyContinue) {
-        $mcpPath = (Resolve-Path "apps/mcp-server").Path
-        docker compose run --rm --no-deps --build `
-            -v "${mcpPath}:/app:ro" `
-            mcp sh -c "ruff check --no-cache src tests && pytest -o cache_dir=/tmp/pytest_cache"
-    }
-    elseif (Get-Command pytest -ErrorAction SilentlyContinue) {
-        Push-Location apps/mcp-server
-        try {
-            ruff check src tests
-            pytest
-        }
-        finally {
-            Pop-Location
-        }
-    }
-    else {
-        Write-Error "Neither docker nor local pytest was found."
-        exit 1
-    }
-}
-
 switch ($Target) {
     "api" { Invoke-ApiTests }
     "web" { Invoke-WebTests }
-    "mcp" { Invoke-McpTests }
     "all" {
         Invoke-ApiTests
         Invoke-WebTests
-        Invoke-McpTests
     }
 }
 
