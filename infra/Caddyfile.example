@@ -1,0 +1,23 @@
+# Caddyfile — Reverse Proxy Example
+# Copy to /etc/caddy/Caddyfile on your production host and replace example.com.
+# Caddy automatically provisions and renews Let's Encrypt TLS certificates.
+#
+# Both services are bound to 127.0.0.1 in docker-compose.yml and are never
+# directly reachable from the public internet.
+
+app.example.com {
+    # Caddy's `header` directive sets/replaces headers rather than duplicating them.
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    }
+    reverse_proxy 127.0.0.1:5173
+}
+
+api.example.com {
+    # FastAPI sets X-Content-Type-Options, X-Frame-Options, Referrer-Policy,
+    # Permissions-Policy, and Content-Security-Policy; Caddy adds HSTS at TLS layer.
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains"
+    }
+    reverse_proxy 127.0.0.1:8000
+}
