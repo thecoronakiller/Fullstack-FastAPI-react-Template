@@ -17,7 +17,7 @@ flowchart LR
 - **PRs never access deploy secrets:** The `deploy` job runs strictly on `github.event_name == 'push' && github.ref == 'refs/heads/main'`.
 - **Zero public SSH ports:** GitHub Actions joins your Tailscale network temporarily using a scoped **OAuth Client** (`tag:ci`) and disconnects automatically when the job finishes.
 - **No script injection:** Never interpolate `${{ github.event.* }}` directly inside `run:` shell commands — pass values via `env:` if needed.
-- **Pin third-party Actions in production:** The starter workflows use major version tags (`@v4`, `@v3`) for readability and pair with `.github/dependabot.yml` for automated updates. Before deploying a security-critical app, pin external actions to immutable 40-character commit SHAs (e.g., via `pinact` or Dependabot).
+- **Pin third-party Actions in production:** The starter workflows use major version tags (`@v7`, `@v6`) for readability and pair with `.github/dependabot.yml` for automated updates. Before deploying a security-critical app, pin external actions to immutable 40-character commit SHAs (e.g., via `pinact` or Dependabot).
 - **Immutable image tags:** Tag images with both `latest` and `${{ github.sha }}` for easy rollbacks.
 
 ---
@@ -104,7 +104,7 @@ Add these two jobs after `api-quality` and `web-quality` in `.github/workflows/c
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
 
       - uses: docker/login-action@v3
         with:
