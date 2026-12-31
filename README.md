@@ -1,5 +1,7 @@
 # Fullstack FastAPI + React Template
 
+[![CI](https://github.com/thecoronakiller/Fullstack-FastAPI-react-Template/actions/workflows/ci.yml/badge.svg)](https://github.com/thecoronakiller/Fullstack-FastAPI-react-Template/actions/workflows/ci.yml)
+
 A security-first, production-ready fullstack application blueprint built with **FastAPI**, **SQLAlchemy 2.0**, **PostgreSQL 19**, **React 19**, **Vite**, **TypeScript**, and **Docker**.
 
 Designed as a clean starting point for new web applications — including JWT authentication with token revocation, strict layer boundaries, automated architecture & N+1 tests, non-root containers, and CI quality gates out of the box.
