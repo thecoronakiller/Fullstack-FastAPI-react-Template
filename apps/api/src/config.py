@@ -33,7 +33,7 @@ class Settings(BaseSettings):
         return v
 
     @model_validator(mode="after")
-    def validate_secrets(self) -> "Settings":
+    def validate_secrets(self) -> Settings:
         cleaned = self.secret_key.strip()
         if cleaned.lower() in _WEAK_SECRET_KEYS or len(cleaned) < 32:
             raise ValueError("SECRET_KEY must be a strong custom value (>= 32 characters)")
