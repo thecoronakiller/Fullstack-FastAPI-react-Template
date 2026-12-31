@@ -1,6 +1,6 @@
 # AGENTS.md — AI Coding Agent Guidelines
 
-This repository is designed for AI-assisted engineering with strict automated quality and security guardrails. Follow these rules whenever modifying code in `apps/api`, `apps/web`, or `apps/mcp-server`.
+This repository is designed for AI-assisted engineering with strict automated quality and security guardrails. Follow these rules whenever modifying code in `apps/api` or `apps/web`.
 
 ---
 
@@ -13,7 +13,7 @@ For the best development and maintenance experience, configure these two MCP ser
    - Use `query` and `context` to trace execution flows across layers instead of blind grepping.
    - Use `rename` for safe graph-aware refactoring and `detect_changes` before committing.
 2. **[Context7](https://context7.com/)** — Up-to-date library & framework documentation (`resolve-library-id`, `query-docs`):
-   - Always fetch current docs before writing or migrating code for FastAPI, SQLAlchemy 2.0, Pydantic v2, Alembic, React 19, Vite 8, Tailwind CSS 4, TanStack Query, or the Python MCP SDK — do not rely on stale training data.
+   - Always fetch current docs before writing or migrating code for FastAPI (incl. built-in `app.mcp()`), SQLAlchemy 2.0, Pydantic v2, Alembic, React 19, Vite 8, Tailwind CSS 4, or TanStack Query — do not rely on stale training data.
 
 ---
 
@@ -41,9 +41,9 @@ All changes must pass `./.helper/linux/test.sh` (or `.\.helper\windows\test.ps1`
 - **Bounded pagination:** Collection endpoints must enforce `skip >= 0` and `1 <= limit <= 100`.
 - **SSRF protection:** Validate any user-supplied outbound URL via `src.security.url_validator.validate_outbound_url`.
 - **Frontend auth cache:** Scope TanStack Query keys by `user?.id` and never bypass `queryClient.clear()` on logout.
-- **MCP server (`apps/mcp-server/`):** Always forward per-request `Authorization: Bearer <token>` headers — never add a shared fallback token, and keep DNS rebinding protection enabled.
+- **Built-in MCP (`apps/api/src/mcp/`):** Mounted via `app.mcp(path="/mcp", auth=JwtTokenVerifier())`. Always authenticate per-request Bearer JWTs (including revocation and password-change checks), forward them via the in-process ASGI client, and configure `FASTMCP_HTTP_ALLOWED_HOSTS` or `FASTAPI_PUBLIC_URL` in production to keep DNS rebinding protection enabled.
 
 ### 4. Verification Gates
 - **Backend:** `ruff check` (including Bandit `S` rules), `pytest --cov=src --cov-branch --cov-fail-under=80`, and `python scripts/verify_coverage.py` (≥ 80% line, ≥ 70% branch coverage), plus latency & N+1 checks.
 - **Frontend:** `npm run lint` (ESLint), `npm run test:run` (Vitest), and `npm run build` (`tsc && vite build`).
-- **MCP Server:** Keep tools thin wrappers around the backend API (`apps/mcp-server/src/tools/`). Whenever you add a new backend resource (see `docs/how-to-add-endpoint.md`), consider exposing matching MCP tools so AI clients stay first-class citizens.
+- **Built-in MCP tools:** Keep tools thin wrappers calling the API in-process (`apps/api/src/mcp/tools/`). Whenever you add a new backend resource (see `docs/how-to-add-endpoint.md`), consider exposing matching MCP tools so AI clients stay first-class citizens.

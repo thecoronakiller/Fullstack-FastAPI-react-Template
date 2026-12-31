@@ -1,6 +1,6 @@
 # Fullstack FastAPI + React Template
 
-A security-first, production-ready fullstack application blueprint built with **FastAPI**, **SQLAlchemy 2.0**, **PostgreSQL 16**, **React 19**, **Vite**, **TypeScript**, and **Docker**.
+A security-first, production-ready fullstack application blueprint built with **FastAPI**, **SQLAlchemy 2.0**, **PostgreSQL 19**, **React 19**, **Vite**, **TypeScript**, and **Docker**.
 
 Designed as a clean starting point for new web applications — including JWT authentication with token revocation, strict layer boundaries, automated architecture & N+1 tests, non-root containers, and CI quality gates out of the box.
 
@@ -9,11 +9,10 @@ Designed as a clean starting point for new web applications — including JWT au
 ```mermaid
 flowchart LR
     Browser["Browser (HTTPS)"] --> Proxy["Reverse Proxy (Caddy)"]
-    AI["AI Clients (MCP)"] --> MCP["MCP Server\n(Streamable HTTP, non-root)"]
-    Proxy --> Web["Web Container\n(Nginx unprivileged / Vite)"]
-    Proxy --> API["API Container\n(FastAPI + Uvicorn, non-root)"]
-    MCP -->|Per-request Bearer JWT| API
-    API --> DB["PostgreSQL 16\n(internal network only)"]
+    AI["AI Clients (MCP)"] --> Proxy
+    Proxy --> Web["Web Container\n(Nginx non-root / Vite)"]
+    Proxy --> API["API Container\n(FastAPI + Built-in MCP, non-root)"]
+    API --> DB["PostgreSQL 19\n(internal network only)"]
 ```
 
 ### Backend Layering (Enforced by Automated Tests)
@@ -31,10 +30,10 @@ models  ──▶  schemas  ──▶  services  ──▶  routers
 
 | Layer | Technology |
 | :--- | :--- |
-| **Backend** | FastAPI, SQLAlchemy 2.0, Alembic, Pydantic v2, PyJWT, bcrypt, SlowAPI |
-| **Frontend** | React 19, Vite, TypeScript, Tailwind CSS 4, React Router 7, TanStack Query |
-| **MCP Server** | Official Python MCP SDK (Streamable HTTP, per-request Bearer auth, DNS rebinding protection) |
-| **Database** | PostgreSQL 16 (internal Docker network only) |
+| **Backend** | FastAPI (with built-in MCP via `fastapi[mcp]`), SQLAlchemy 2.0, Alembic, Pydantic v2, PyJWT, bcrypt, SlowAPI |
+| **Frontend** | React 19, Vite 8, TypeScript 6, Tailwind CSS 4, React Router 8, TanStack Query |
+| **MCP** | Built-in FastAPI `app.mcp()` (Streamable HTTP at `/mcp`, Bearer JWT verifier, DNS rebinding protection) |
+| **Database** | PostgreSQL 19 (internal Docker network only) |
 | **Testing** | Pytest, Coverage Gates (≥80% line / ≥70% branch), Architecture Tests, Vitest |
 | **Linting** | Ruff (Python), ESLint + TypeScript strict mode (Web) |
 | **Infra** | Multi-stage non-root Dockerfiles, Docker Compose, Caddy reverse proxy, GitHub Actions CI |
@@ -94,7 +93,7 @@ docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
 | Frontend | http://127.0.0.1:5173 |
 | API | http://127.0.0.1:8000 |
 | API Docs (non-production only) | http://127.0.0.1:8000/docs |
-| MCP Server (Streamable HTTP) | http://127.0.0.1:8001/mcp |
+| MCP Server (Streamable HTTP) | http://127.0.0.1:8000/mcp |
 
 > **Note:** PostgreSQL is intentionally not exposed to the host. To open a `psql` shell, run:
 > ```bash
@@ -152,6 +151,7 @@ docker compose exec api alembic upgrade head
 │   │   ├── scripts/           # Coverage threshold verifier
 │   │   ├── src/
 │   │   │   ├── db/            # SQLAlchemy Base & session management
+│   │   │   ├── mcp/           # Built-in FastAPI app.mcp() server, JWT auth & tools
 │   │   │   ├── models/        # ORM models (User, RevokedToken, Item)
 │   │   │   ├── routers/       # Thin HTTP routers (/api/auth, /api/items)
 │   │   │   ├── schemas/       # Pydantic request/response schemas
@@ -159,11 +159,8 @@ docker compose exec api alembic upgrade head
 │   │   │   ├── services/      # Pure domain logic
 │   │   │   ├── config.py      # Fail-fast pydantic-settings configuration
 │   │   │   ├── dependencies.py# Auth, rate limiting, trusted-proxy IP resolution
-│   │   │   └── main.py        # FastAPI app, CORS & security headers
+│   │   │   └── main.py        # FastAPI app, CORS, security headers & MCP mount
 │   │   └── tests/             # Unit, integration & architecture tests
-│   ├── mcp-server/            # Model Context Protocol (MCP) server (non-root, Streamable HTTP)
-│   │   ├── src/tools/         # Thin MCP tool wrappers forwarding per-request Bearer tokens
-│   │   └── tests/             # MCP unit tests
 │   └── web/                   # React 19 + Vite + TypeScript frontend
 │       ├── nginx.conf         # Non-root Nginx SPA config for production image
 │       └── src/               # Auth context, typed API client, minimal UI
@@ -180,10 +177,10 @@ docker compose exec api alembic upgrade head
 
 ## AI-Assisted Development & Maintenance
 
-Every modern app benefits from both **exposing** an MCP server (`apps/mcp-server/`) and **using** MCP servers during development. When developing or maintaining projects built from this template, we recommend enabling:
+Every modern app benefits from both **exposing** an MCP endpoint (`apps/api/src/mcp/` via FastAPI's built-in `app.mcp()`) and **using** MCP servers during development. When developing or maintaining projects built from this template, we recommend enabling:
 
 - **[GitNexus](https://github.com/abhigyanpatwari/GitNexus)** — Local code-graph intelligence for execution-flow exploration, blast-radius impact analysis before edits, and safe refactoring.
-- **[Context7](https://context7.com/)** — Live, version-accurate documentation lookup for FastAPI, SQLAlchemy 2.0, React 19, Vite, Tailwind CSS 4, and the MCP SDK.
+- **[Context7](https://context7.com/)** — Live, version-accurate documentation lookup for FastAPI, SQLAlchemy 2.0, React 19, Vite, Tailwind CSS 4, and FastMCP.
 
 See [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md) for the full engineering workflow.
 

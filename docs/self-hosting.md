@@ -11,7 +11,7 @@ flowchart LR
     subgraph VM
         Caddy["Caddy (Cloudflare DNS plugin)\nAuto Let's Encrypt HTTPS"] --> Web["Web (127.0.0.1:5173)"]
         Caddy --> API["API (127.0.0.1:8000)"]
-        API --> DB["PostgreSQL 16\n(Docker internal network)"]
+        API --> DB["PostgreSQL 19\n(Docker internal network)"]
     end
 ```
 

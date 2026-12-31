@@ -9,9 +9,9 @@ docker compose up --build -d
 ```
 
 - **Fail-fast env validation:** Compose aborts immediately if any required variable (`POSTGRES_*`, `DATABASE_URL`, `SECRET_KEY`, `CORS_ORIGINS`) is missing or empty.
-- **Web container:** Multi-stage build compiling static assets with Vite and serving them via `nginxinc/nginx-unprivileged:1.27-alpine` on port `8080` (mapped to `127.0.0.1:5173`).
-- **API container:** Runs as non-root `appuser` (UID `10001`), applies `alembic upgrade head` on startup, and serves Uvicorn on `127.0.0.1:8000`.
-- **Database container:** `postgres:16-alpine` attached only to the internal Docker network `internal` — **no ports published to the host**.
+- **Web container:** Multi-stage build compiling static assets with `mirror.gcr.io/library/node:26-alpine` and serving them via non-root `mirror.gcr.io/library/nginx:alpine` on port `8080` (mapped to `127.0.0.1:5173`).
+- **API container:** Built on `mirror.gcr.io/library/python:3.15-slim`, runs as non-root `appuser` (UID `10001`), applies `alembic upgrade head` on startup, and serves Uvicorn (including built-in MCP at `/mcp`) on `127.0.0.1:8000`.
+- **Database container:** `mirror.gcr.io/library/postgres:19-alpine` (mounting `/var/lib/postgresql` per PostgreSQL 18+ layout) attached only to the internal Docker network `internal` — **no ports published to the host**.
 
 ### Local Development Override (`docker-compose.dev.yml`)
 

@@ -30,7 +30,7 @@ This section documents what this template **does** protect against out of the bo
 | :--- | :--- |
 | **Default or weak credentials in production** | `docker-compose.yml` uses `${VAR:?}` (fail-fast on missing env vars). `Settings` rejects empty, weak, or `< 32`-char `SECRET_KEY` values and wildcard CORS origins when `ENVIRONMENT=production`. |
 | **Database exposed to host / internet** | PostgreSQL defines no `ports:` mapping in `docker-compose.yml` and runs on an isolated internal network. |
-| **Container privilege escalation & image bloat** | Non-root users (`appuser` UID `10001`, `nginx-unprivileged`, `node`), `no-new-privileges:true`, `cap_drop: ["ALL"]` (with minimal `cap_add` on `db`), `read_only: true` with explicit `tmpfs` across `db`/`api`/`web`, plus strict `.dockerignore` files. |
+| **Container privilege escalation & image bloat** | Non-root users (`appuser` UID `10001`, `nginx`, `node`), `no-new-privileges:true`, `cap_drop: ["ALL"]` (with minimal `cap_add` on `db`), `read_only: true` with explicit `tmpfs` across `db`/`api`/`web`, plus strict `.dockerignore` files. |
 | **Password cracking & bcrypt 72-byte DoS** | Passwords are hashed with `bcrypt` and strictly bounded to `<= 72` UTF-8 bytes in Pydantic schemas and service helpers. |
 | **Login email enumeration via timing** | `authenticate_user` runs a dummy `bcrypt.checkpw` when a user is not found to equalize response latency. |
 | **Stolen / logged-out JWT replay** | Access tokens require `exp`, `sub`, `jti`, and `iat` claims on decode (`options={"require": ...}`); `jti` is revoked on `/api/auth/logout` and `/api/auth/me/password` (idempotent under concurrency), and tokens issued before `password_changed_at` are rejected. |
@@ -40,6 +40,7 @@ This section documents what this template **does** protect against out of the bo
 | **XSS, clickjacking & MIME sniffing** | `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, `Permissions-Policy`, and `server_tokens off;` without header duplication between Nginx/Caddy and FastAPI. |
 | **SSRF against private & Tailscale/CGNAT networks** | `src/security/url_validator.py` enforces `ip_obj.is_global`, checks IPv6 `ipv4_mapped` / `sixtofour` / `teredo`, blocks `100.64.0.0/10` (CGNAT/Tailscale) and internal hostnames, and fails closed on DNS errors. |
 | **API schema reconnaissance in production** | OpenAPI (`/docs`, `/redoc`, `/openapi.json`) is automatically disabled when `ENVIRONMENT=production`. |
+| **MCP endpoint auth & DNS rebinding** | Built-in FastAPI `app.mcp()` at `/mcp` enforces `JwtTokenVerifier` (revocation & password-age checks), forwards per-request Bearer tokens over in-process ASGI, and validates `Host` headers via `FASTMCP_HTTP_ALLOWED_HOSTS` / `FASTAPI_PUBLIC_URL`. |
 | **Supply-chain & code-level SAST** | CI runs Ruff with Bandit (`S`) rules, `pip-audit`, and `npm audit --audit-level=high`; `.github/dependabot.yml` tracks updates for pip, npm, Docker, and GitHub Actions. |
 
 ### Explicit Trade-Offs & Out-of-Scope Responsibilities

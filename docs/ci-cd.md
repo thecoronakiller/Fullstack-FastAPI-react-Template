@@ -104,7 +104,7 @@ Add these two jobs after `api-quality` and `web-quality` in `.github/workflows/c
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - uses: docker/login-action@v3
         with:

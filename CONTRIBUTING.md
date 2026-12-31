@@ -18,7 +18,7 @@ Keep it simple, secure, and maintainable:
    ```
 3. Run all quality gates before opening a PR:
    ```bash
-   ./.helper/linux/test.sh     # Linux / macOS (all | api | web | mcp)
+   ./.helper/linux/test.sh     # Linux / macOS (all | api | web)
    .\.helper\windows\test.ps1  # Windows
    ```
 
@@ -26,7 +26,7 @@ Keep it simple, secure, and maintainable:
 
 If you use an AI coding agent, we strongly recommend configuring:
 - **[GitNexus](https://github.com/abhigyanpatwari/GitNexus)** for local code-graph intelligence, impact analysis before edits, and safe refactoring.
-- **[Context7](https://context7.com/)** for fetching up-to-date framework/library documentation (FastAPI, SQLAlchemy 2.0, React 19, Vite, MCP SDK).
+- **[Context7](https://context7.com/)** for fetching up-to-date framework/library documentation (FastAPI, SQLAlchemy 2.0, React 19, Vite, FastMCP).
 
 See [AGENTS.md](AGENTS.md) for the full agent guidelines.
 
@@ -50,7 +50,7 @@ See [AGENTS.md](AGENTS.md) for the full agent guidelines.
 - **Schemas:** All Pydantic write schemas must set `ConfigDict(extra="forbid")` and explicit length bounds.
 - **SQL / Alembic:** Always implement both `upgrade()` and `downgrade()`.
 - **Frontend:** TypeScript strict mode (`tsc`), ESLint, and Vitest.
-- **MCP Server:** Ruff + Pytest; forward per-request Bearer tokens (no shared fallback token).
+- **Built-in MCP (`apps/api/src/mcp/`):** Verify Bearer JWTs via `JwtTokenVerifier`, forward tokens per request over ASGI (no shared fallback token), and keep host validation enabled.
 
 ## Adding a New Feature
 
@@ -60,7 +60,7 @@ See [AGENTS.md](AGENTS.md) for the full agent guidelines.
 4. Router in `apps/api/src/routers/` registered in `main.py`
 5. Unit & integration tests (including cross-user IDOR isolation)
 6. UI components/pages in `apps/web/src/`
-7. Matching MCP tools in `apps/mcp-server/src/tools/`
+7. Matching MCP tools in `apps/api/src/mcp/tools/`
 
 See [docs/how-to-add-endpoint.md](docs/how-to-add-endpoint.md) for a full walkthrough.
 

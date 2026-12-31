@@ -6,10 +6,10 @@ This template follows a **modular monolith** architecture with strict, test-enfo
 
 ```mermaid
 flowchart LR
-    Client["Browser / API Client"] -->|HTTPS| Caddy["Caddy Reverse Proxy"]
-    Caddy -->|127.0.0.1:5173| Web["Web Container\n(Nginx unprivileged / Vite)"]
-    Caddy -->|127.0.0.1:8000| API["API Container\n(FastAPI, non-root)"]
-    API -->|internal network| DB["PostgreSQL 16\n(no host port)"]
+    Client["Browser / API / MCP Client"] -->|HTTPS| Caddy["Caddy Reverse Proxy"]
+    Caddy -->|127.0.0.1:5173| Web["Web Container\n(Nginx non-root / Vite)"]
+    Caddy -->|127.0.0.1:8000| API["API Container\n(FastAPI + /mcp, non-root)"]
+    API -->|internal network| DB["PostgreSQL 19\n(no host port)"]
 ```
 
 ## Backend Layering
@@ -46,4 +46,4 @@ apps/web/src/
 └── test/       # Vitest + Testing Library setup
 ```
 
-TanStack Query manages server state and cache invalidation; React Router 7 handles route protection via `ProtectedRoute`.
+TanStack Query manages server state and cache invalidation; React Router 8 handles route protection via `ProtectedRoute`.
