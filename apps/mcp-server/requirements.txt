@@ -1,9 +1,0 @@
-mcp==2.3.0
-httpx==0.28.1
-pydantic==2.14.3
-pydantic-settings==2.16.2
-uvicorn==0.54.0
-
-# Testing & Linting
-pytest==9.2.0
-ruff==0.17.4

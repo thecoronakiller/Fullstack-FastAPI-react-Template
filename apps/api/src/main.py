@@ -5,6 +5,7 @@ from slowapi.errors import RateLimitExceeded
 
 from src.config import settings
 from src.dependencies import limiter
+from src.mcp.setup import mount_mcp
 from src.routers import auth, items
 
 app = FastAPI(
@@ -41,6 +42,8 @@ async def add_security_headers(request: Request, call_next):
 
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(items.router, prefix="/api/items", tags=["items"])
+
+mount_mcp(app)
 
 
 @app.get("/health", tags=["system"])

@@ -14,6 +14,7 @@ app.example.com {
 }
 
 api.example.com {
+    # FastAPI serves REST routes, /health, and the built-in MCP endpoint (/mcp).
     # FastAPI sets X-Content-Type-Options, X-Frame-Options, Referrer-Policy,
     # Permissions-Policy, and Content-Security-Policy; Caddy adds HSTS at TLS layer.
     header {
