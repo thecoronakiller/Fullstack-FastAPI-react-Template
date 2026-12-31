@@ -9,34 +9,34 @@ if TYPE_CHECKING:
     from fastmcp import FastMCP
 
 
-def api_health() -> dict:
+async def api_health() -> dict:
     """Check whether the FastAPI service is healthy."""
-    result = api_get("/health", require_auth=False)
+    result = await api_get("/health", require_auth=False)
     return result if isinstance(result, dict) else {"status": "ok"}
 
 
-def list_items(skip: int = 0, limit: int = 100) -> list[dict]:
+async def list_items(skip: int = 0, limit: int = 100) -> list[dict]:
     """List items owned by the authenticated user (bounded pagination)."""
-    result = api_get("/api/items/", params={"skip": skip, "limit": min(max(limit, 1), 100)})
+    result = await api_get("/api/items/", params={"skip": skip, "limit": min(max(limit, 1), 100)})
     return result if isinstance(result, list) else []
 
 
-def get_item(item_id: int) -> dict:
+async def get_item(item_id: int) -> dict:
     """Fetch a single item by ID for the authenticated user."""
-    result = api_get(f"/api/items/{item_id}")
+    result = await api_get(f"/api/items/{item_id}")
     return result if isinstance(result, dict) else {}
 
 
-def create_item(title: str, description: str | None = None) -> dict:
+async def create_item(title: str, description: str | None = None) -> dict:
     """Create a new item owned by the authenticated user."""
     payload: dict[str, str] = {"title": title}
     if description is not None:
         payload["description"] = description
-    result = api_post("/api/items/", json=payload)
+    result = await api_post("/api/items/", json=payload)
     return result if isinstance(result, dict) else {}
 
 
-def update_item(
+async def update_item(
     item_id: int,
     title: str | None = None,
     description: str | None = None,
@@ -50,12 +50,12 @@ def update_item(
         payload["description"] = description
     if is_completed is not None:
         payload["is_completed"] = is_completed
-    return api_patch(f"/api/items/{item_id}", json=payload)
+    return await api_patch(f"/api/items/{item_id}", json=payload)
 
 
-def delete_item(item_id: int) -> dict[str, bool]:
+async def delete_item(item_id: int) -> dict[str, bool]:
     """Delete an item by ID for the authenticated user."""
-    api_delete(f"/api/items/{item_id}")
+    await api_delete(f"/api/items/{item_id}")
     return {"deleted": True}
 
 

@@ -12,7 +12,7 @@ TARGET="${1:-all}"
 run_api_tests() {
   echo "==> Running backend lint, tests & coverage gate..."
   if command -v docker >/dev/null 2>&1; then
-    docker compose run --rm --no-deps \
+    docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps --build \
       -v "$PWD/apps/api:/app:ro" \
       -e COVERAGE_FILE=/tmp/.coverage \
       api sh -c "ruff check --no-cache src tests && pytest -o cache_dir=/tmp/pytest_cache --cov=src --cov-branch --cov-fail-under=80 && python scripts/verify_coverage.py"

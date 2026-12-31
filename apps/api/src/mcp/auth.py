@@ -21,17 +21,25 @@ def _verify_jwt(token: str, db: Session) -> AccessToken | None:
             token,
             settings.secret_key,
             algorithms=["HS256"],
-            options={"require": ["exp", "sub", "jti", "iat"]},
+            audience=settings.jwt_audience,
+            issuer=settings.jwt_issuer,
+            options={"require": ["exp", "sub", "jti", "iat", "tv", "type", "iss", "aud"]},
         )
+        if payload["type"] != "access":
+            return None
         user_id = int(payload["sub"])
         jti = str(payload["jti"])
         iat = int(payload["iat"])
+        token_version = int(payload["tv"])
         expires_at = int(payload["exp"])
     except (InvalidTokenError, KeyError, TypeError, ValueError):
         return None
 
     user = db.query(User).filter(User.id == user_id).first()
     if user is None:
+        return None
+
+    if token_version != user.token_version:
         return None
 
     if is_token_revoked(db, jti):

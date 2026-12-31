@@ -8,6 +8,7 @@ import os
 os.environ.setdefault("DATABASE_URL", "sqlite:///:memory:")
 os.environ.setdefault("SECRET_KEY", "test-only-secret-key-at-least-32-characters-long")
 os.environ["RATE_LIMIT_PER_MINUTE"] = "1000"
+os.environ["API_RATE_LIMIT_PER_MINUTE"] = "1000"
 os.environ["ENVIRONMENT"] = "testing"
 
 import pytest
@@ -20,6 +21,7 @@ import src.models  # noqa: F401 — ensures all models register with Base.metada
 from src.db.base import Base
 from src.db.session import get_db
 from src.main import app
+from src.security.rate_limit import reset_rate_limits
 
 SQLITE_URL = "sqlite:///:memory:"
 
@@ -29,6 +31,13 @@ _REG_PAYLOAD = {
     "name": "Test User",
     "password": "password123",
 }
+
+
+@pytest.fixture(autouse=True)
+def _reset_limits():
+    reset_rate_limits()
+    yield
+    reset_rate_limits()
 
 
 @pytest.fixture()

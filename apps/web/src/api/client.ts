@@ -1,5 +1,7 @@
 const TOKEN_KEY = 'auth_token'
 
+let unauthorizedHandler: (() => void) | null = null
+
 export interface User {
   id: number
   email: string
@@ -30,6 +32,10 @@ export function setToken(token: string | null): void {
   }
 }
 
+export function setUnauthorizedHandler(handler: (() => void) | null): void {
+  unauthorizedHandler = handler
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = getToken()
   const headers = new Headers(options.headers)
@@ -41,6 +47,10 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   }
 
   const res = await fetch(path, { ...options, headers })
+  if (res.status === 401 && token) {
+    setToken(null)
+    unauthorizedHandler?.()
+  }
   if (res.status === 204) {
     return undefined as T
   }

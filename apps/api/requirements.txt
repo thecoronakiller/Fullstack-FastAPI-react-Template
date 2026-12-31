@@ -9,9 +9,4 @@ python-multipart==0.0.37
 PyJWT==2.15.1
 bcrypt==5.1.0
 slowapi==0.1.10
-
-# Testing & Quality
-pytest==9.2.0
 httpx==0.29.0
-pytest-cov==7.1.0
-ruff==0.17.8

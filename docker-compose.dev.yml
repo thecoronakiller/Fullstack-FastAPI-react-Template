@@ -5,6 +5,12 @@
 services:
   api:
     read_only: false
+    mem_limit: 1g
+    pids_limit: 256
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+      target: development
     environment:
       ENVIRONMENT: development
     volumes:
@@ -15,6 +21,8 @@ services:
 
   web:
     read_only: false
+    mem_limit: 1g
+    pids_limit: 256
     build:
       context: ./apps/web
       dockerfile: Dockerfile

@@ -9,7 +9,7 @@ function Invoke-ApiTests {
     Write-Host "==> Running backend lint, tests & coverage gate..."
     if (Get-Command docker -ErrorAction SilentlyContinue) {
         $apiPath = (Resolve-Path "apps/api").Path
-        docker compose run --rm --no-deps `
+        docker compose -f docker-compose.yml -f docker-compose.dev.yml run --rm --no-deps --build `
             -v "${apiPath}:/app:ro" `
             -e COVERAGE_FILE=/tmp/.coverage `
             api sh -c "ruff check --no-cache src tests && pytest -o cache_dir=/tmp/pytest_cache --cov=src --cov-branch --cov-fail-under=80 && python scripts/verify_coverage.py"

@@ -30,7 +30,7 @@ def verify_password(plain: str, hashed: str) -> bool:
     return bcrypt.checkpw(raw, hashed.encode("utf-8"))
 
 
-def create_access_token(user_id: int) -> str:
+def create_access_token(user_id: int, token_version: int = 0) -> str:
     now = datetime.now(UTC)
     expire = now + timedelta(minutes=settings.access_token_expire_minutes)
     payload = {
@@ -38,6 +38,10 @@ def create_access_token(user_id: int) -> str:
         "exp": expire,
         "jti": str(uuid.uuid4()),
         "iat": now,
+        "tv": token_version,
+        "type": "access",
+        "iss": settings.jwt_issuer,
+        "aud": settings.jwt_audience,
     }
     return jwt.encode(payload, settings.secret_key, algorithm="HS256")
 

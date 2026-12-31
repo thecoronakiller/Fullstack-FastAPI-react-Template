@@ -6,6 +6,9 @@
 # directly reachable from the public internet.
 
 app.example.com {
+    request_body {
+        max_size 1MB
+    }
     # Caddy's `header` directive sets/replaces headers rather than duplicating them.
     header {
         Strict-Transport-Security "max-age=31536000; includeSubDomains"
@@ -14,9 +17,13 @@ app.example.com {
 }
 
 api.example.com {
+    request_body {
+        max_size 1MB
+    }
     # FastAPI serves REST routes, /health, and the built-in MCP endpoint (/mcp).
     # FastAPI sets X-Content-Type-Options, X-Frame-Options, Referrer-Policy,
-    # Permissions-Policy, and Content-Security-Policy; Caddy adds HSTS at TLS layer.
+    # Permissions-Policy, Cache-Control (on /api/ and /mcp), and Content-Security-Policy;
+    # Caddy adds HSTS at the TLS layer.
     header {
         Strict-Transport-Security "max-age=31536000; includeSubDomains"
     }

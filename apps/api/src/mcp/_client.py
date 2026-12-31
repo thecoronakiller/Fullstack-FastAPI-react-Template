@@ -1,8 +1,6 @@
 """In-process ASGI HTTP client for MCP tools (no outbound network hops)."""
 from __future__ import annotations
 
-import asyncio
-import concurrent.futures
 import contextvars
 from typing import Any
 
@@ -45,6 +43,19 @@ def _headers(*, require_auth: bool) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"} if token else {}
 
 
+def _raise_for_api_error(resp: httpx.Response) -> None:
+    if not resp.is_error:
+        return
+    detail = resp.reason_phrase or "Request failed"
+    try:
+        payload = resp.json()
+    except ValueError:
+        payload = None
+    if isinstance(payload, dict) and isinstance(payload.get("detail"), str):
+        detail = payload["detail"]
+    raise RuntimeError(f"API error {resp.status_code}: {detail}")
+
+
 async def _dispatch_async(
     method: str,
     path: str,
@@ -70,47 +81,25 @@ async def _dispatch_async(
         )
 
 
-def _dispatch(
-    method: str,
-    path: str,
-    *,
-    json: Any = None,
-    params: dict[str, Any] | None = None,
-    require_auth: bool = True,
-) -> httpx.Response:
-    try:
-        asyncio.get_running_loop()
-    except RuntimeError:
-        return asyncio.run(_dispatch_async(method, path, json=json, params=params, require_auth=require_auth))
-
-    ctx = contextvars.copy_context()
-    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-        return pool.submit(
-            ctx.run,
-            asyncio.run,
-            _dispatch_async(method, path, json=json, params=params, require_auth=require_auth),
-        ).result()
-
-
-def api_get(path: str, params: dict[str, Any] | None = None, *, require_auth: bool = True) -> Any:
-    resp = _dispatch("GET", path, params=params, require_auth=require_auth)
-    resp.raise_for_status()
+async def api_get(path: str, params: dict[str, Any] | None = None, *, require_auth: bool = True) -> Any:
+    resp = await _dispatch_async("GET", path, params=params, require_auth=require_auth)
+    _raise_for_api_error(resp)
     return resp.json()
 
 
-def api_post(path: str, json: dict[str, Any] | None = None) -> Any:
-    resp = _dispatch("POST", path, json=json)
-    resp.raise_for_status()
+async def api_post(path: str, json: dict[str, Any] | None = None) -> Any:
+    resp = await _dispatch_async("POST", path, json=json)
+    _raise_for_api_error(resp)
     return resp.json()
 
 
-def api_patch(path: str, json: dict[str, Any] | None = None) -> Any:
-    resp = _dispatch("PATCH", path, json=json)
-    resp.raise_for_status()
+async def api_patch(path: str, json: dict[str, Any] | None = None) -> Any:
+    resp = await _dispatch_async("PATCH", path, json=json)
+    _raise_for_api_error(resp)
     return resp.json()
 
 
-def api_delete(path: str) -> None:
-    resp = _dispatch("DELETE", path)
+async def api_delete(path: str) -> None:
+    resp = await _dispatch_async("DELETE", path)
     if resp.status_code != 204:
-        resp.raise_for_status()
+        _raise_for_api_error(resp)

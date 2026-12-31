@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { api, getToken, setToken, type User } from '../api/client'
+import { api, getToken, setToken, setUnauthorizedHandler, type User } from '../api/client'
 
 interface AuthContextValue {
   user: User | null
@@ -16,6 +16,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient()
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(() => Boolean(getToken()))
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      setUser(null)
+      queryClient.clear()
+    })
+    return () => {
+      setUnauthorizedHandler(null)
+    }
+  }, [queryClient])
 
   useEffect(() => {
     if (!getToken()) {
@@ -50,16 +60,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     queryClient.clear()
     const { access_token } = await api.login({ email, password })
     setToken(access_token)
-    const me = await api.me()
-    setUser(me)
+    try {
+      const me = await api.me()
+      setUser(me)
+    } catch (err) {
+      setToken(null)
+      setUser(null)
+      queryClient.clear()
+      throw err
+    }
   }
 
   const register = async (data: { email: string; username: string; name: string; password: string }) => {
     queryClient.clear()
     const { access_token } = await api.register(data)
     setToken(access_token)
-    const me = await api.me()
-    setUser(me)
+    try {
+      const me = await api.me()
+      setUser(me)
+    } catch (err) {
+      setToken(null)
+      setUser(null)
+      queryClient.clear()
+      throw err
+    }
   }
 
   const logout = async () => {

@@ -2,6 +2,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from src.schemas.auth import _check_bcrypt_byte_limit, validate_new_password
+
 
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -48,9 +50,12 @@ class PasswordChange(BaseModel):
     current_password: str = Field(min_length=1, max_length=72)
     new_password: str = Field(min_length=8, max_length=72)
 
-    @field_validator("current_password", "new_password")
+    @field_validator("current_password")
     @classmethod
-    def validate_bcrypt_limit(cls, v: str) -> str:
-        if len(v.encode("utf-8")) > 72:
-            raise ValueError("Password must be at most 72 bytes")
-        return v
+    def validate_current_password(cls, v: str) -> str:
+        return _check_bcrypt_byte_limit(v)
+
+    @field_validator("new_password")
+    @classmethod
+    def validate_new_password_field(cls, v: str) -> str:
+        return validate_new_password(v)

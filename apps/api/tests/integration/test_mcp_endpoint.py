@@ -109,6 +109,7 @@ def test_mcp_item_crud_and_idor_isolation(mcp_env):
 
     idor_res = _call_tool(client, token_b, "get_item", {"item_id": item_id})
     assert idor_res["isError"] is True
+    assert "app.internal" not in idor_res["content"][0]["text"]
 
     updated_res = _call_tool(
         client,

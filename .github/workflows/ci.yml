@@ -17,16 +17,16 @@ jobs:
       run:
         working-directory: apps/api
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
           python-version: "3.15"
           cache: "pip"
-          cache-dependency-path: apps/api/requirements.txt
+          cache-dependency-path: apps/api/requirements-dev.txt
 
       - name: Install dependencies
-        run: pip install -r requirements.txt pip-audit
+        run: pip install -r requirements-dev.txt pip-audit
 
       - name: Lint & SAST with Ruff (incl. Bandit S rules)
         run: ruff check src tests
@@ -47,9 +47,9 @@ jobs:
       run:
         working-directory: apps/web
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: "26"
           cache: "npm"
@@ -58,8 +58,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Audit npm dependencies (high/critical CVEs)
-        run: npm audit --audit-level=high
+      - name: Audit npm dependencies (moderate+ CVEs)
+        run: npm audit --audit-level=moderate
 
       - name: Lint
         run: npm run lint
@@ -75,10 +75,10 @@ jobs:
     needs: [api-quality, web-quality]
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Build API image
-        run: docker build -t template-api:ci ./apps/api
+        run: docker build --target production -t template-api:ci ./apps/api
 
       - name: Build Web production image
         run: docker build --target production -t template-web:ci ./apps/web

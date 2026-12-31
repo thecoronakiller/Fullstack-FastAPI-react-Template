@@ -70,6 +70,7 @@ In your GitHub repository go to **Settings → Secrets and variables → Actions
 | **Secret** | `SSH_PRIVATE_KEY` | Contents of the dedicated `deploy_key` |
 | **Variable** | `SSH_HOST` | VM Tailscale IP (`100.x.y.z`) or MagicDNS hostname |
 | **Variable** | `SSH_USER` | VM Linux user (e.g. `ubuntu`) |
+| **Variable** | `SSH_KNOWN_HOSTS` | Pinned host key line from `ssh-keyscan "$SSH_HOST"` |
 | **Variable** | `APP_DIR` | Deployment path on the VM (e.g. `/home/ubuntu/app`) |
 
 > **Tip:** Keep application runtime secrets (`.env` with `POSTGRES_PASSWORD`, `SECRET_KEY`, `DATABASE_URL`) directly on the VM (`chmod 600 .env`) rather than pushing them from CI on every deploy.
@@ -148,15 +149,30 @@ Add these two jobs after `api-quality` and `web-quality` in `.github/workflows/c
         env:
           SSH_HOST: ${{ vars.SSH_HOST }}
           SSH_USER: ${{ vars.SSH_USER }}
+          SSH_KNOWN_HOSTS: ${{ vars.SSH_KNOWN_HOSTS }}
           APP_DIR: ${{ vars.APP_DIR }}
           SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
         run: |
-          install -m 600 /dev/null ~/.ssh_deploy_key
-          printf '%s\n' "$SSH_PRIVATE_KEY" > ~/.ssh_deploy_key
-          ssh -i ~/.ssh_deploy_key -o StrictHostKeyChecking=accept-new "$SSH_USER@$SSH_HOST" \
-            "cd '$APP_DIR' && docker compose -f docker-compose.yml -f docker-compose.prod.yml pull && docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --remove-orphans"
-          rm -f ~/.ssh_deploy_key
+          set -euo pipefail
+          KEY_FILE="$(mktemp)"
+          KNOWN_HOSTS_FILE="$(mktemp)"
+          trap 'rm -f "$KEY_FILE" "$KNOWN_HOSTS_FILE"' EXIT
+          chmod 600 "$KEY_FILE" "$KNOWN_HOSTS_FILE"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$KEY_FILE"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$KNOWN_HOSTS_FILE"
+          ssh -i "$KEY_FILE" \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="$KNOWN_HOSTS_FILE" \
+            "$SSH_USER@$SSH_HOST" \
+            bash -s -- "$APP_DIR" <<'EOF'
+          set -euo pipefail
+          cd "$1"
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml pull
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --remove-orphans
+          EOF
 ```
+
+> **Preferred alternative:** Enable **Tailscale SSH** with ACL checks (`ssh` block targeting `tag:server`) to eliminate static SSH private keys entirely. If using key-based SSH as shown above, pin `SSH_KNOWN_HOSTS` and keep `StrictHostKeyChecking=yes`.
 
 *(If your GHCR packages are private, log in once on the VM with a read-only `read:packages` Personal Access Token via `docker login ghcr.io`.)*
 
